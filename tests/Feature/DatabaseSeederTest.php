@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Enums\ItemStatus;
+use App\Enums\Role;
 use App\Models\Item;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DesignerUserSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('seeder menghasilkan data yang bisa dipakai di semua halaman utama', function (): void {
@@ -31,4 +33,16 @@ it('seeder menghasilkan data yang bisa dipakai di semua halaman utama', function
 
     $this->actingAs($manager)->get("/kpi?start={$start}&end={$end}")
         ->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload->has('rows', 5)));
+});
+
+it('DesignerUserSeeder membuat akun UI/UX designer sekali saja dan bisa dijalankan ulang', function (): void {
+    $this->seed(DesignerUserSeeder::class);
+    $this->seed(DesignerUserSeeder::class);
+
+    $designer = User::query()->where('email', DesignerUserSeeder::EMAIL)->sole();
+
+    expect($designer->role)->toBe(Role::Designer)
+        ->and($designer->is_active)->toBeTrue();
+
+    $this->actingAs($designer)->get('/feature-requests')->assertOk();
 });
