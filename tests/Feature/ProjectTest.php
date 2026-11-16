@@ -57,7 +57,7 @@ it('non-manager tidak bisa membuat project', function (string $role): void {
     $this->actingAs(User::factory()->{$role}()->create())
         ->post('/projects', ['code' => 'X', 'name' => 'X', 'status' => 'active'])
         ->assertForbidden();
-})->with(['programmer', 'qa', 'admin']);
+})->with(['programmer', 'qa', 'designer', 'admin']);
 
 it('programmer hanya melihat project keanggotaannya', function (): void {
     $mine = Project::factory()->create();
@@ -84,4 +84,14 @@ it('menghitung progres project dari poin done, mengabaikan item cancelled', func
             ->where('summary.total_points', 8)
             ->where('summary.done_points', 5)
             ->where('summary.progress', 62.5));
+});
+
+it('form project menyediakan UI/UX designer sebagai pilihan anggota', function (): void {
+    $designer = User::factory()->designer()->create(['name' => 'Desainer']);
+
+    $this->actingAs(manager())
+        ->get('/projects/create')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('options.designers.0.value', $designer->id)
+            ->where('options.designers.0.label', 'Desainer'));
 });

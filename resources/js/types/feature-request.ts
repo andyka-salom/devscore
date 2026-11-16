@@ -48,3 +48,7 @@ export interface FeatureRequestFormPageProps {
     };
     defaults: { project_id: number | null };
 }
+
+export interface FeatureRequestShowPageProps {
+    request: FeatureRequestRow;
+}

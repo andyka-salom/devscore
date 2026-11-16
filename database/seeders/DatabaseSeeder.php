@@ -38,6 +38,7 @@ class DatabaseSeeder extends Seeder
         $programmerRole = \Spatie\Permission\Models\Role::firstOrCreate(['name' => Role::Programmer->value]);
         $qaRole = \Spatie\Permission\Models\Role::firstOrCreate(['name' => Role::Qa->value]);
         $chiefRole = \Spatie\Permission\Models\Role::firstOrCreate(['name' => Role::Chief->value]);
+        $designerRole = \Spatie\Permission\Models\Role::firstOrCreate(['name' => Role::Designer->value]);
 
         $permissions = [
             'menu-project', 'menu-item', 'menu-available', 'menu-qa', 'menu-approval', 'menu-kpi', 'menu-settings',
@@ -61,6 +62,9 @@ class DatabaseSeeder extends Seeder
             'menu-project', 'menu-item', 'menu-qa',
             'create-item', 'edit-item', 'triage-item',
         ]);
+
+        // UI/UX Designer: lihat project & item; mengajukan fitur/bug diatur lewat policy.
+        $designerRole->syncPermissions(['menu-project', 'menu-item']);
 
         // Chief: semua menu, tanpa izin tulis.
         $chiefRole->syncPermissions(array_values(array_filter($permissions, fn (string $permission): bool => str_starts_with($permission, 'menu-'))));
@@ -94,5 +98,13 @@ class DatabaseSeeder extends Seeder
             return $user;
         });
 
+        collect([
+            ['UI/UX Designer', 'designer@devscore.test'],
+        ])->map(function (array $u) use ($designerRole): User {
+            $user = User::factory()->designer()->create(['name' => $u[0], 'email' => $u[1]]);
+            $user->assignRole($designerRole);
+
+            return $user;
+        });
     }
 }

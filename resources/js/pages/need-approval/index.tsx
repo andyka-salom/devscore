@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
 import { DataTable, type DataTableColumn } from '@/components/data-table';
@@ -7,6 +8,7 @@ import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { withBack } from '@/lib/back-url';
 import { formatDate } from '@/lib/format';
 import { reviewDescription } from '@/lib/review-copy';
 import type { Priority } from '@/types';
@@ -70,7 +72,12 @@ export default function NeedApprovalIndex({ features, bugs }: NeedApprovalPagePr
             header: 'Pengajuan',
             cell: (row) => (
                 <div className="leading-tight">
-                    <p className="line-clamp-1 font-medium">{row.title}</p>
+                    <Link
+                        href={withBack(row.baseUrl)}
+                        className="hover:text-primary line-clamp-1 font-medium hover:underline"
+                    >
+                        {row.title}
+                    </Link>
                     <p className="text-muted-foreground mt-0.5 text-xs">
                         {row.project.name} · oleh {row.author}
                     </p>
@@ -80,7 +87,13 @@ export default function NeedApprovalIndex({ features, bugs }: NeedApprovalPagePr
                     {row.photos.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-2">
                             {row.photos.map((url, index) => (
-                                <a key={url} href={url} target="_blank" rel="noreferrer" title={`Bukti foto ${index + 1}`}>
+                                <a
+                                    key={url}
+                                    href={url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    title={`Bukti foto ${index + 1}`}
+                                >
                                     <img
                                         src={url}
                                         alt={`Bukti foto ${index + 1}`}
@@ -114,7 +127,9 @@ export default function NeedApprovalIndex({ features, bugs }: NeedApprovalPagePr
                     <p>
                         {row.escalated_by} · {formatDate(row.escalated_at)}
                     </p>
-                    {row.escalation_note && <p className="text-muted-foreground mt-1 line-clamp-3">{row.escalation_note}</p>}
+                    {row.escalation_note && (
+                        <p className="text-muted-foreground mt-1 line-clamp-3">{row.escalation_note}</p>
+                    )}
                 </div>
             ),
         },
@@ -171,7 +186,12 @@ export default function NeedApprovalIndex({ features, bugs }: NeedApprovalPagePr
                     baseUrl={review.row.baseUrl}
                     mode={review.mode}
                     subject={review.row.entity === 'bug' ? 'temuan bug' : 'permintaan'}
-                    description={reviewDescription(review.row.entity, review.mode, review.row.title, review.row.project.name)}
+                    description={reviewDescription(
+                        review.row.entity,
+                        review.mode,
+                        review.row.title,
+                        review.row.project.name,
+                    )}
                     onClose={() => setReview(null)}
                 />
             )}

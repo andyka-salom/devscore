@@ -50,7 +50,10 @@ export default function ProjectForm({ project, options }: ProjectFormPageProps) 
     const errors = form.errors as Record<string, string | undefined>;
 
     return (
-        <AppLayout title={isEdit ? `Edit ${project.code}` : 'Project Baru'} backUrl={isEdit ? `/projects/${project.id}` : '/projects'}>
+        <AppLayout
+            title={isEdit ? `Edit ${project.code}` : 'Project Baru'}
+            backUrl={isEdit ? `/projects/${project.id}` : '/projects'}
+        >
             <Card className="mx-auto max-w-3xl">
                 <CardHeader>
                     <div>
@@ -125,7 +128,7 @@ export default function ProjectForm({ project, options }: ProjectFormPageProps) 
 
                         <fieldset className="space-y-3">
                             <legend className="text-sm font-medium">Anggota</legend>
-                            <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                 <MemberGroup
                                     title="Programmer"
                                     users={options.programmers}
@@ -135,6 +138,12 @@ export default function ProjectForm({ project, options }: ProjectFormPageProps) 
                                 <MemberGroup
                                     title="QA"
                                     users={options.qas}
+                                    selected={form.data.member_ids}
+                                    onToggle={toggleMember}
+                                />
+                                <MemberGroup
+                                    title="UI/UX Designer"
+                                    users={options.designers}
                                     selected={form.data.member_ids}
                                     onToggle={toggleMember}
                                 />

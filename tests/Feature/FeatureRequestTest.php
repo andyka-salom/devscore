@@ -150,3 +150,66 @@ it('non-manager hanya melihat permintaan miliknya, manager melihat semua', funct
             ->where('counts.pending', 2)
             ->where('requests.data.0.can_review', true));
 });
+
+it('pemohon, manager, dan chief melihat detail permintaan', function (): void {
+    $request = pendingRequest();
+    $requester = User::query()->findOrFail($request->requested_by);
+
+    $this->actingAs($requester)
+        ->get("/feature-requests/{$request->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('feature-requests/show')
+            ->where('request.id', $request->id)
+            ->where('request.title', 'Export laporan ke Excel')
+            ->where('request.requester', $requester->name)
+            ->where('request.can_review', false));
+
+    $this->actingAs(manager())
+        ->get("/feature-requests/{$request->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('request.can_review', true)
+            ->where('request.can_escalate', true));
+
+    $this->actingAs(User::factory()->chief()->create())
+        ->get("/feature-requests/{$request->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('request.can_review', false));
+});
+
+it('detail permintaan orang lain tidak boleh dibuka non-manager', function (): void {
+    $request = pendingRequest();
+
+    $this->actingAs(User::factory()->programmer()->create())
+        ->get("/feature-requests/{$request->id}")
+        ->assertForbidden();
+});
+
+it('detail permintaan yang disetujui menampilkan task hasil persetujuan', function (): void {
+    $request = pendingRequest();
+    app(ApproveFeatureRequest::class)->handle($request, manager(), 'Oke');
+
+    $this->actingAs(manager())
+        ->get("/feature-requests/{$request->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('request.status.value', 'approved')
+            ->where('request.review_note', 'Oke')
+            ->has('request.item.code')
+            ->where('request.can_review', false));
+});
+
+it('UI/UX designer anggota project boleh mengajukan permintaan fitur', function (): void {
+    $project = Project::factory()->create();
+    $designer = User::factory()->designer()->create();
+    $project->members()->attach($designer);
+
+    $this->actingAs($designer)->get('/feature-requests')->assertOk();
+    $this->actingAs($designer)->post('/feature-requests', [
+        'project_id' => $project->id,
+        'kind' => 'enhancement',
+        'title' => 'Perbarui tampilan form',
+        'priority' => 'medium',
+    ])->assertRedirect('/feature-requests');
+
+    expect(FeatureRequest::query()->sole()->requested_by)->toBe($designer->id);
+});

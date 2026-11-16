@@ -66,6 +66,14 @@ class UserFactory extends Factory
         return $this->state(['role' => Role::Chief]);
     }
 
+    /**
+     * UI/UX Designer: anggota project, boleh mengajukan fitur & melaporkan bug.
+     */
+    public function designer(): static
+    {
+        return $this->state(['role' => Role::Designer]);
+    }
+
     public function inactive(): static
     {
         return $this->state(['is_active' => false]);

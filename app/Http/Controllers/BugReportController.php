@@ -54,6 +54,17 @@ final class BugReportController extends Controller
         ]);
     }
 
+    public function show(Request $request, BugReport $bugReport): Response
+    {
+        $this->authorize('view', $bugReport);
+
+        $bugReport->load(['project:id,code,name', 'reporter:id,name', 'reviewer:id,name', 'escalator:id,name', 'item.project:id,code']);
+
+        return Inertia::render('bug-reports/show', [
+            'report' => BugReportResource::make($bugReport)->resolve($request),
+        ]);
+    }
+
     public function create(Request $request): Response
     {
         $this->authorize('create', BugReport::class);

@@ -79,5 +79,6 @@ export interface ProjectFormPageProps {
         statuses: SelectOption<ProjectStatus>[];
         programmers: SelectOption<number>[];
         qas: SelectOption<number>[];
+        designers: SelectOption<number>[];
     };
 }

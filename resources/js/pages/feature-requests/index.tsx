@@ -6,33 +6,16 @@ import { DataTable, type DataTableColumn } from '@/components/data-table';
 import { Pagination } from '@/components/pagination';
 import { ReviewDialog, type ReviewMode } from '@/components/review-dialog';
 import { SegmentedTabs } from '@/components/segmented-tabs';
-import { Badge, type BadgeTone } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PRIORITY_TONE, REQUEST_STATUS_TONE } from '@/components/requests/request-parts';
 import { useQueryFilters } from '@/hooks/use-query-filters';
 import AppLayout from '@/layouts/app-layout';
+import { withBack } from '@/lib/back-url';
 import { formatDate } from '@/lib/format';
 import { reviewDescription } from '@/lib/review-copy';
-import type { Priority } from '@/types';
-import type {
-    FeatureRequestIndexPageProps,
-    FeatureRequestRow,
-    FeatureRequestStatus,
-} from '@/types/feature-request';
-
-const STATUS_TONE: Record<FeatureRequestStatus, BadgeTone> = {
-    pending: 'warning',
-    awaiting_chief: 'info',
-    approved: 'success',
-    rejected: 'danger',
-};
-
-const PRIORITY_TONE: Record<Priority, BadgeTone> = {
-    low: 'neutral',
-    medium: 'info',
-    high: 'warning',
-    critical: 'danger',
-};
+import type { FeatureRequestIndexPageProps, FeatureRequestRow } from '@/types/feature-request';
 
 export default function FeatureRequestIndex({ requests, filters, counts, can }: FeatureRequestIndexPageProps) {
     const updateFilters = useQueryFilters(filters);
@@ -44,7 +27,12 @@ export default function FeatureRequestIndex({ requests, filters, counts, can }: 
             header: 'Permintaan',
             cell: (row) => (
                 <div className="leading-tight">
-                    <p className="line-clamp-1 font-medium">{row.title}</p>
+                    <Link
+                        href={withBack(`/feature-requests/${row.id}`)}
+                        className="hover:text-primary line-clamp-1 font-medium hover:underline"
+                    >
+                        {row.title}
+                    </Link>
                     <p className="text-muted-foreground mt-0.5 text-xs">
                         {row.kind.label} · {row.project.name} · oleh {row.requester} · {formatDate(row.created_at)}
                     </p>
@@ -66,7 +54,7 @@ export default function FeatureRequestIndex({ requests, filters, counts, can }: 
             headerClassName: 'w-52',
             cell: (row) => (
                 <div className="space-y-1">
-                    <Badge tone={STATUS_TONE[row.status.value]}>{row.status.label}</Badge>
+                    <Badge tone={REQUEST_STATUS_TONE[row.status.value]}>{row.status.label}</Badge>
                     {row.escalated_by && (
                         <p className="text-muted-foreground line-clamp-2 text-xs">
                             Diteruskan {row.escalated_by}
@@ -97,7 +85,11 @@ export default function FeatureRequestIndex({ requests, filters, counts, can }: 
                             Setujui
                         </Button>
                         {row.can_escalate && (
-                            <Button size="sm" variant="outline" onClick={() => setReview({ request: row, mode: 'escalate' })}>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setReview({ request: row, mode: 'escalate' })}
+                            >
                                 Teruskan ke Chief
                             </Button>
                         )}

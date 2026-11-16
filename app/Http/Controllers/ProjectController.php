@@ -184,6 +184,7 @@ final class ProjectController extends Controller
             'statuses' => FormOptions::enum(ProjectStatus::class),
             'programmers' => FormOptions::users(Role::Programmer),
             'qas' => FormOptions::users(Role::Qa),
+            'designers' => FormOptions::users(Role::Designer),
         ];
     }
 }

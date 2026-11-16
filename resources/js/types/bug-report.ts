@@ -49,3 +49,7 @@ export interface BugReportFormPageProps {
     defaults: { project_id: number | null };
     max_photos: number;
 }
+
+export interface BugReportShowPageProps {
+    report: BugReportRow;
+}

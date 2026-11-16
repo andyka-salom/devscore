@@ -147,7 +147,7 @@ final class ItemPolicy
     public function addNote(User $user, Item $item): bool
     {
         return $user->is_active
-            && $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Manager)
+            && $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Designer, Role::Manager)
             && $this->view($user, $item);
     }
 

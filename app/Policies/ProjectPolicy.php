@@ -33,7 +33,7 @@ final class ProjectPolicy
     public function addNote(User $user, Project $project): bool
     {
         return $user->is_active
-            && $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Manager)
+            && $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Designer, Role::Manager)
             && $this->view($user, $project);
     }
 }

@@ -69,7 +69,7 @@ it('selain manager & admin tidak boleh mengakses manajemen user', function (Role
     $this->actingAs($user)->post('/users', [])->assertForbidden();
     $this->actingAs($user)->put("/users/{$target->id}", [])->assertForbidden();
     $this->actingAs($user)->delete("/users/{$target->id}")->assertForbidden();
-})->with([Role::Programmer, Role::Qa, Role::Chief]);
+})->with([Role::Programmer, Role::Qa, Role::Designer, Role::Chief]);
 
 it('admin nonaktif tidak boleh mengakses manajemen user', function (): void {
     $this->actingAs(User::factory()->admin()->inactive()->create())->get('/users')->assertForbidden();

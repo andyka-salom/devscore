@@ -4,7 +4,7 @@ export interface EnumOption<T extends string = string> {
     label: string;
 }
 
-export type Role = 'programmer' | 'qa' | 'manager' | 'admin' | 'chief';
+export type Role = 'programmer' | 'qa' | 'designer' | 'manager' | 'admin' | 'chief';
 
 export type ItemStatus =
     | 'backlog'

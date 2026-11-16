@@ -198,3 +198,47 @@ it('non-manager hanya melihat temuan miliknya, manager melihat semua', function 
             ->where('counts.pending', 2)
             ->where('reports.data.0.can_review', true));
 });
+
+it('pelapor dan manager melihat detail temuan beserta foto & langkah reproduksi', function (): void {
+    $report = pendingBug(null, 'ERP', [
+        'steps_to_reproduce' => '1. Klik simpan',
+        'evidence_paths' => ['bug-reports/a.png'],
+    ]);
+    $reporter = User::query()->findOrFail($report->reported_by);
+
+    $this->actingAs($reporter)
+        ->get("/bug-reports/{$report->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('bug-reports/show')
+            ->where('report.id', $report->id)
+            ->where('report.steps_to_reproduce', '1. Klik simpan')
+            ->has('report.photos', 1)
+            ->where('report.can_review', false));
+
+    $this->actingAs(manager())
+        ->get("/bug-reports/{$report->id}")
+        ->assertInertia(fn (Assert $page) => $page->where('report.can_review', true));
+});
+
+it('detail temuan orang lain tidak boleh dibuka non-manager', function (): void {
+    $report = pendingBug();
+
+    $this->actingAs(User::factory()->qa()->create())
+        ->get("/bug-reports/{$report->id}")
+        ->assertForbidden();
+});
+
+it('UI/UX designer anggota project boleh melaporkan bug', function (): void {
+    $project = Project::factory()->create();
+    $designer = User::factory()->designer()->create();
+    $project->members()->attach($designer);
+
+    $this->actingAs($designer)->post('/bug-reports', [
+        'project_id' => $project->id,
+        'title' => 'Warna tombol tidak sesuai desain',
+        'priority' => 'low',
+    ])->assertRedirect('/bug-reports');
+
+    expect(BugReport::query()->sole()->reported_by)->toBe($designer->id);
+});

@@ -55,6 +55,17 @@ final class FeatureRequestController extends Controller
         ]);
     }
 
+    public function show(Request $request, FeatureRequest $featureRequest): Response
+    {
+        $this->authorize('view', $featureRequest);
+
+        $featureRequest->load(['project:id,code,name', 'requester:id,name', 'reviewer:id,name', 'escalator:id,name', 'item.project:id,code']);
+
+        return Inertia::render('feature-requests/show', [
+            'request' => FeatureRequestResource::make($featureRequest)->resolve($request),
+        ]);
+    }
+
     public function create(Request $request): Response
     {
         $this->authorize('create', FeatureRequest::class);

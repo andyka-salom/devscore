@@ -13,15 +13,25 @@ final class FeatureRequestPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->is_active && $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Manager, Role::Chief);
+        return $user->is_active && $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Designer, Role::Manager, Role::Chief);
+    }
+
+    /** Manager & Chief melihat semua permintaan; peran lain hanya miliknya sendiri (sama seperti daftar). */
+    public function view(User $user, FeatureRequest $request): bool
+    {
+        if (! $this->viewAny($user)) {
+            return false;
+        }
+
+        return $user->hasAnyRole(Role::Manager, Role::Chief) || $request->requested_by === $user->id;
     }
 
     /**
-     * Programmer, QA, dan Manager boleh mengajukan untuk project yang diikuti (Manager: semua project).
+     * Programmer, QA, UI/UX Designer, dan Manager boleh mengajukan untuk project yang diikuti (Manager: semua project).
      */
     public function create(User $user, ?Project $project = null): bool
     {
-        if (! $user->is_active || ! $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Manager)) {
+        if (! $user->is_active || ! $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Designer, Role::Manager)) {
             return false;
         }
 
