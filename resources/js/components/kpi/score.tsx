@@ -5,9 +5,11 @@ import type { KpiGrade } from '@/types/kpi';
 
 const GRADE_TONE: Record<KpiGrade, BadgeTone> = {
     excellent: 'success',
+    very_good: 'success',
     good: 'info',
     fair: 'warning',
-    needs_improvement: 'danger',
+    needs_improvement: 'warning',
+    unsatisfactory: 'danger',
 };
 
 export function GradeBadge({ grade }: { grade: EnumOption<KpiGrade> | null }) {

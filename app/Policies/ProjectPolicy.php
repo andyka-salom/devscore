@@ -17,7 +17,7 @@ final class ProjectPolicy
 
     public function view(User $user, Project $project): bool
     {
-        return $user->hasAnyRole(Role::Manager, Role::Admin, Role::Chief) || $project->hasMember($user);
+        return $user->seesAllProjects() || $project->hasMember($user);
     }
 
     public function create(User $user): bool
@@ -33,7 +33,7 @@ final class ProjectPolicy
     public function addNote(User $user, Project $project): bool
     {
         return $user->is_active
-            && $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Designer, Role::Manager)
+            && $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Designer, Role::Manager, Role::Cyber)
             && $this->view($user, $project);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Kpi;
 
+use App\Enums\CyberKpiGrade;
 use App\Enums\KpiGrade;
 use App\Enums\Role;
 use App\Http\Resources\EnumOption;
@@ -14,7 +15,7 @@ use App\Http\Resources\EnumOption;
 final readonly class KpiResult
 {
     /**
-     * @param  array<string, float|int|list<array<string, int>>|null>  $metrics  komponen skor & angka mentah
+     * @param  array<string, mixed>  $metrics  komponen skor & angka mentah
      * @param  list<array<string, mixed>>  $items  baris drill-down pembentuk angka
      */
     public function __construct(
@@ -33,7 +34,10 @@ final readonly class KpiResult
      */
     public function toArray(): array
     {
-        $grade = KpiGrade::fromScore($this->finalScore);
+        // Cyber Security memakai kategori penilaian dari pedomannya sendiri.
+        $grade = $this->role === Role::Cyber
+            ? CyberKpiGrade::fromScore($this->finalScore)
+            : KpiGrade::fromScore($this->finalScore);
 
         return [
             'user_id' => $this->userId,

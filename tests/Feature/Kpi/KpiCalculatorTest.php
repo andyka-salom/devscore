@@ -360,3 +360,51 @@ it('menurunkan skor kecepatan bila review melebihi target', function (): void {
 
     expect(kpi()->qa($qa, ...october())->metrics['speed'])->toBe(50.0);
 });
+
+it('menandai akurasi QA N/A dan membagi bobotnya bila tidak ada kelulusan', function (): void {
+    $qa = User::factory()->qa()->create();
+    $programmer = User::factory()->programmer()->create();
+    $item = Item::factory()->create(['status' => ItemStatus::QaFailed, 'qa_id' => $qa->id]);
+    writeLog($item, ItemStatus::InProgress, ItemStatus::ReadyForQa, '2026-10-05 09:00', $programmer);
+    writeLog($item, ItemStatus::ReadyForQa, ItemStatus::QaFailed, '2026-10-05 13:00', $qa); // 4 jam
+
+    $result = kpi()->qa($qa, ...october());
+
+    // (0,3 × 2,5 + 0,3 × 100) / 0,6
+    expect($result->metrics)->toMatchArray(['throughput' => 2.5, 'speed' => 100.0, 'accuracy' => null])
+        ->and($result->finalScore)->toBe(51.3)
+        ->and($result->provisional)->toBeTrue();
+});
+
+it('memberi skor QA 0 sementara bila tidak ada keputusan', function (): void {
+    $result = kpi()->qa(User::factory()->qa()->create(), ...october());
+
+    expect($result->metrics)->toMatchArray(['decision_count' => 0, 'throughput' => 0.0, 'speed' => null, 'accuracy' => null])
+        ->and($result->finalScore)->toBe(0.0)
+        ->and($result->provisional)->toBeTrue();
+});
+
+it('menormalisasi bobot QA yang totalnya tidak 1', function (): void {
+    setSetting(SettingKey::QaWeights, ['throughput' => 0.6, 'speed' => 0.6, 'accuracy' => 0.8]);
+    $qa = User::factory()->qa()->create();
+    $programmer = User::factory()->programmer()->create();
+    $item = Item::factory()->create(['status' => ItemStatus::QaPassed, 'qa_id' => $qa->id]);
+    writeLog($item, ItemStatus::InProgress, ItemStatus::ReadyForQa, '2026-10-05 09:00', $programmer);
+    writeLog($item, ItemStatus::ReadyForQa, ItemStatus::QaPassed, '2026-10-05 13:00', $qa);
+
+    $result = kpi()->qa($qa, ...october());
+
+    // (0,6 × 2,5 + 0,6 × 100 + 0,8 × 100) / 2,0
+    expect($result->finalScore)->toBe(70.8)
+        ->and($result->provisional)->toBeFalse();
+});
+
+it('tidak menghitung keputusan QA pada item cancelled', function (): void {
+    $qa = User::factory()->qa()->create();
+    $programmer = User::factory()->programmer()->create();
+    $item = Item::factory()->create(['status' => ItemStatus::Cancelled, 'qa_id' => $qa->id]);
+    writeLog($item, ItemStatus::InProgress, ItemStatus::ReadyForQa, '2026-10-05 09:00', $programmer);
+    writeLog($item, ItemStatus::ReadyForQa, ItemStatus::QaFailed, '2026-10-05 13:00', $qa);
+
+    expect(kpi()->qa($qa, ...october())->metrics['decision_count'])->toBe(0);
+});

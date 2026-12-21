@@ -95,7 +95,7 @@ final class ItemListQuery
     {
         $query = Item::query();
 
-        if ($this->viewer->hasAnyRole(Role::Manager, Role::Admin, Role::Chief)) {
+        if ($this->viewer->seesAllProjects()) {
             return $query;
         }
 

@@ -39,13 +39,14 @@ final class FormOptions
     }
 
     /**
-     * Project yang boleh dipilih user: semua untuk Manager/Admin, selain itu project keanggotaan.
+     * Project yang boleh dipilih user: semua untuk peran lintas project (User::seesAllProjects),
+     * selain itu project keanggotaan.
      *
      * @return list<array{value: int, label: string}>
      */
     public static function projects(User $user): array
     {
-        $query = $user->hasAnyRole(Role::Manager, Role::Admin, Role::Chief)
+        $query = $user->seesAllProjects()
             ? Project::query()
             : $user->projects()->getQuery();
 

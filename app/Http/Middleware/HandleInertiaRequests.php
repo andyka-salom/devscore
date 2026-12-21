@@ -6,11 +6,21 @@ namespace App\Http\Middleware;
 
 use App\Enums\BugReportStatus;
 use App\Enums\FeatureRequestStatus;
+use App\Enums\ItemStatus;
+use App\Enums\Role;
+use App\Enums\SecurityActivityStatus;
+use App\Enums\SecurityFindingStatus;
+use App\Enums\SecurityIncidentStatus;
+use App\Enums\SecurityReviewStatus;
 use App\Http\Resources\EnumOption;
 use App\Models\BugReport;
 use App\Models\FeatureRequest;
 use App\Models\Item;
 use App\Models\KpiPeriod;
+use App\Models\SecurityActivity;
+use App\Models\SecurityFinding;
+use App\Models\SecurityIncident;
+use App\Models\SecurityReview;
 use App\Models\User;
 use App\Queries\ItemListQuery;
 use App\Queries\ItemQueueQuery;
@@ -80,9 +90,50 @@ class HandleInertiaRequests extends Middleware
                 ? FeatureRequest::query()->where('status', FeatureRequestStatus::AwaitingChief)->count()
                     + BugReport::query()->where('status', BugReportStatus::AwaitingChief)->count()
                 : null,
+            ...$this->securityNavigation($user),
             'kpi' => $user->can('viewAny', KpiPeriod::class),
             'settings' => $user->can('viewSettings', KpiPeriod::class),
             'users' => $user->can('viewAny', User::class),
+        ];
+    }
+
+    /**
+     * Menu Keamanan. Badge: Manager = temuan menunggu persetujuan; Cyber Security = pekerjaan yang
+     * menunggu tindakannya (siap retest, clearance diminta, aktivitas jatuh tempo).
+     *
+     * @return array<string, int|bool|null>
+     */
+    private function securityNavigation(User $user): array
+    {
+        $cyber = $user->hasRole(Role::Cyber);
+
+        return [
+            'securityFindings' => $user->can('viewAny', SecurityFinding::class)
+                ? match (true) {
+                    $user->can('viewReviewQueue', SecurityFinding::class) => SecurityFinding::query()
+                        ->where('status', SecurityFindingStatus::Pending)->count(),
+                    $cyber => SecurityFinding::query()
+                        ->where('status', SecurityFindingStatus::InProgress)
+                        ->whereHas('item', fn ($query) => $query->where('status', ItemStatus::Done))
+                        ->count(),
+                    default => true,
+                }
+                : null,
+            'securityIncidents' => $user->can('viewAny', SecurityIncident::class)
+                ? SecurityIncident::query()->where('status', '!=', SecurityIncidentStatus::Closed)->count()
+                : null,
+            'securityReviews' => $user->can('viewAny', SecurityReview::class)
+                ? ($cyber ? SecurityReview::query()->where('status', SecurityReviewStatus::Requested)->count() : true)
+                : null,
+            'securityActivities' => $user->can('viewAny', SecurityActivity::class)
+                ? ($cyber
+                    ? SecurityActivity::query()
+                        ->where('assignee_id', $user->id)
+                        ->where('status', SecurityActivityStatus::Scheduled)
+                        ->where('due_date', '<=', now()->toDateString())
+                        ->count()
+                    : true)
+                : null,
         ];
     }
 }

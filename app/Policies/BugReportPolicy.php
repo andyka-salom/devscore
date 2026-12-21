@@ -13,7 +13,7 @@ final class BugReportPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->is_active && $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Designer, Role::Manager, Role::Chief);
+        return $user->is_active && $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Designer, Role::Cyber, Role::Manager, Role::Chief);
     }
 
     /** Manager & Chief melihat semua temuan; peran lain hanya miliknya sendiri (sama seperti daftar). */
@@ -27,15 +27,16 @@ final class BugReportPolicy
     }
 
     /**
-     * Programmer, QA, UI/UX Designer, dan Manager boleh melaporkan untuk project yang diikuti (Manager: semua project).
+     * Programmer, QA, UI/UX Designer, Cyber Security, dan Manager boleh melaporkan untuk project yang diikuti
+     * (Manager & Cyber Security: semua project).
      */
     public function create(User $user, ?Project $project = null): bool
     {
-        if (! $user->is_active || ! $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Designer, Role::Manager)) {
+        if (! $user->is_active || ! $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Designer, Role::Cyber, Role::Manager)) {
             return false;
         }
 
-        return $project === null || $user->hasRole(Role::Manager) || $project->hasMember($user);
+        return $project === null || $user->hasAnyRole(Role::Manager, Role::Cyber) || $project->hasMember($user);
     }
 
     public function viewReviewQueue(User $user): bool

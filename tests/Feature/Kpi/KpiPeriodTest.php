@@ -64,21 +64,14 @@ it('hanya manager yang bisa menutup periode', function (): void {
     app(CloseKpiPeriod::class)->handle(2026, 10, User::factory()->admin()->create());
 })->throws(AuthorizationException::class);
 
-it('programmer hanya melihat KPI dirinya sendiri', function (): void {
-    $programmer = User::factory()->programmer()->create();
+it('programmer, QA, dan cyber tidak bisa membuka KPI, termasuk KPI dirinya sendiri', function (): void {
     $other = User::factory()->programmer()->create();
 
-    $this->actingAs($programmer)
-        ->get('/kpi')
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('kpi/index')
-            ->where('scope', 'self')
-            ->loadDeferredProps(fn (Assert $reload) => $reload
-                ->has('rows', 1)
-                ->where('rows.0.user_id', $programmer->id)));
-
-    $this->actingAs($programmer)->get("/kpi/{$other->id}")->assertForbidden();
-    $this->actingAs($programmer)->get("/kpi/{$programmer->id}")->assertOk();
+    foreach ([User::factory()->programmer()->create(), User::factory()->qa()->create(), User::factory()->cyber()->create()] as $user) {
+        $this->actingAs($user)->get('/kpi')->assertForbidden();
+        $this->actingAs($user)->get("/kpi/{$user->id}")->assertForbidden();
+        $this->actingAs($user)->get("/kpi/{$other->id}")->assertForbidden();
+    }
 });
 
 it('manager melihat KPI seluruh tim dengan filter tanggal', function (): void {

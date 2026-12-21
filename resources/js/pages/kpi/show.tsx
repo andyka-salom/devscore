@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 import { DataTable, type DataTableColumn } from '@/components/data-table';
 import { DateRangeFilter } from '@/components/date-range-filter';
-import { isProgrammerRow, isQaRow } from '@/components/kpi/kpi-tables';
+import { isCyberRow, isProgrammerRow, isQaRow } from '@/components/kpi/kpi-tables';
 import { KpiSourceNote } from '@/components/kpi/kpi-source-note';
 import { GradeBadge, ScoreValue, scoreTone } from '@/components/kpi/score';
 import { ProgressBar } from '@/components/progress-bar';
@@ -12,9 +12,18 @@ import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
-import { formatDate, formatDays } from '@/lib/format';
+import { formatDate, formatDateTime, formatDays } from '@/lib/format';
 import type { QaFinding } from '@/types/item';
-import type { KpiShowPageProps, ProgrammerKpiItem, ProgrammerMetrics, QaKpiItem, TimelinessStatus } from '@/types/kpi';
+import type {
+    CyberIndicatorResult,
+    CyberKpiItem,
+    CyberMetrics,
+    KpiShowPageProps,
+    ProgrammerKpiItem,
+    ProgrammerMetrics,
+    QaKpiItem,
+    TimelinessStatus,
+} from '@/types/kpi';
 
 const flag = (ok: boolean) =>
     ok ? (
@@ -125,9 +134,96 @@ const qaItemColumns: DataTableColumn<QaKpiItem>[] = [
     },
 ];
 
+const CYBER_STATE: Record<TimelinessStatus, { label: string; tone: BadgeTone }> = {
+    on_time: { label: 'Sesuai', tone: 'success' },
+    late: { label: 'Terlambat', tone: 'danger' },
+    pending: { label: 'Pending', tone: 'warning' },
+};
+
+const cyberItemColumns = (labels: Record<string, string>): DataTableColumn<CyberKpiItem>[] => [
+    {
+        id: 'title',
+        header: 'Tindakan',
+        cell: (item) => (
+            <Link href={item.url} className="leading-tight hover:underline">
+                <span className="block text-[13px] font-medium">{item.kind}</span>
+                <span className="text-muted-foreground line-clamp-1 text-xs">{item.title}</span>
+            </Link>
+        ),
+    },
+    { id: 'indicator', header: 'Indikator', cell: (item) => labels[item.indicator] ?? item.indicator },
+    {
+        id: 'start',
+        header: 'Mulai / jatuh tempo',
+        cell: (item) => (
+            <span className="text-xs leading-tight">
+                <span className="block">{formatDateTime(item.start)}</span>
+                {item.due && <span className="text-muted-foreground block">tempo {formatDate(item.due)}</span>}
+            </span>
+        ),
+    },
+    { id: 'done', header: 'Dilakukan', cell: (item) => (item.done_at ? formatDateTime(item.done_at) : dash) },
+    {
+        id: 'state',
+        header: 'Status',
+        cell: (item) => <Badge tone={CYBER_STATE[item.state].tone}>{CYBER_STATE[item.state].label}</Badge>,
+    },
+];
+
+const indicatorColumns: DataTableColumn<CyberIndicatorResult>[] = [
+    {
+        id: 'label',
+        header: 'Indikator',
+        cell: (indicator) => (
+            <span className="leading-tight">
+                <span className="block text-[13px] font-medium">{indicator.label}</span>
+                <span className="text-muted-foreground line-clamp-2 text-xs">{indicator.definition}</span>
+            </span>
+        ),
+    },
+    {
+        id: 'target',
+        header: 'Target',
+        cell: (indicator) =>
+            indicator.is_count ? `${indicator.target.toLocaleString('id-ID')} edukasi` : `${indicator.target}%`,
+    },
+    {
+        id: 'actual',
+        header: 'Aktual',
+        cell: (indicator) => (
+            <span className="text-xs leading-tight">
+                <ScoreValue value={indicator.realization} suffix="%" className="block text-sm font-medium" />
+                <span className="text-muted-foreground block">
+                    {indicator.is_count
+                        ? `${indicator.achieved} edukasi`
+                        : `${indicator.achieved} / ${indicator.decided} tepat waktu`}
+                    {indicator.pending > 0 ? ` · ${indicator.pending} pending` : ''}
+                </span>
+            </span>
+        ),
+    },
+    {
+        id: 'points',
+        header: 'Poin',
+        cell: (indicator) =>
+            indicator.points === null ? (
+                <span className="text-muted-foreground text-xs">N/A</span>
+            ) : (
+                <span className="tabular-nums">
+                    {indicator.points.toLocaleString('id-ID', { maximumFractionDigits: 2 })}
+                    <span className="text-muted-foreground"> / {indicator.weight}</span>
+                </span>
+            ),
+    },
+];
+
 export default function KpiShow({ filters, source, row }: KpiShowPageProps) {
     const programmer = row && isProgrammerRow(row) ? row : null;
     const qa = row && isQaRow(row) ? row : null;
+    const cyber = row && isCyberRow(row) ? row : null;
+    const indicatorLabels = Object.fromEntries(
+        (cyber?.metrics.indicators ?? []).map((indicator) => [indicator.key, indicator.label]),
+    );
 
     const changeRange = (range: { start: string; end: string }) =>
         router.get(window.location.pathname, range, { preserveScroll: true, replace: true });
@@ -190,6 +286,7 @@ export default function KpiShow({ filters, source, row }: KpiShowPageProps) {
                                         masih pending. Bobot komponen N/A dibagikan ke komponen lain.
                                     </p>
                                 )}
+                                {cyber && <CyberSummary metrics={cyber.metrics} />}
                                 <div className="grid gap-4 sm:grid-cols-3">
                                     {programmer && (
                                         <>
@@ -259,7 +356,9 @@ export default function KpiShow({ filters, source, row }: KpiShowPageProps) {
                                     <CardDescription>
                                         {row.role.value === 'programmer'
                                             ? 'Item yang diterima, jatuh tempo, atau dites pertama kali pada rentang ini.'
-                                            : 'Keputusan QA (lulus/gagal) pada rentang ini.'}
+                                            : row.role.value === 'qa'
+                                              ? 'Keputusan QA (lulus/gagal) pada rentang ini.'
+                                              : 'Tindakan Cyber Security yang dinilai: eskalasi, retest, clearance, dan aktivitas rutin.'}
                                     </CardDescription>
                                 </div>
                             </CardHeader>
@@ -271,6 +370,15 @@ export default function KpiShow({ filters, source, row }: KpiShowPageProps) {
                                         getRowKey={(item) => item.id}
                                         numberFrom={1}
                                         emptyMessage="Belum ada item selesai."
+                                    />
+                                )}
+                                {cyber && (
+                                    <DataTable
+                                        columns={cyberItemColumns(indicatorLabels)}
+                                        rows={cyber.items}
+                                        getRowKey={(item) => `${item.indicator}-${item.url}-${item.start}`}
+                                        numberFrom={1}
+                                        emptyMessage="Belum ada tindakan pada rentang ini."
                                     />
                                 )}
                                 {qa && (
@@ -297,6 +405,45 @@ function productivityDetail(metrics: ProgrammerMetrics): string {
     const actual = metrics.productivity_actual ?? null;
 
     return base + days + (actual !== null && actual > 100 ? ` · realisasi ${actual}%` : '');
+}
+
+function CyberSummary({ metrics }: { metrics: CyberMetrics }) {
+    return (
+        <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-3">
+                <div className="rounded-lg border p-4">
+                    <p className="text-muted-foreground text-sm">Total poin indikator aktif</p>
+                    <p className="mt-1 text-2xl font-semibold tabular-nums">
+                        {metrics.total_points.toLocaleString('id-ID', { maximumFractionDigits: 2 })}
+                        <span className="text-muted-foreground text-base"> / {metrics.active_weight}</span>
+                    </p>
+                    <p className="text-muted-foreground mt-2 text-xs">Nilai akhir = poin aktif ÷ bobot aktif × 100</p>
+                </div>
+                <div className="rounded-lg border p-4">
+                    <p className="text-muted-foreground text-sm">Temuan (seluruh tim)</p>
+                    <p className="mt-1 text-2xl font-semibold tabular-nums">
+                        {metrics.findings_closed}
+                        <span className="text-muted-foreground text-base"> / {metrics.findings_reported} closed</span>
+                    </p>
+                    <p className="text-muted-foreground mt-2 text-xs">Temuan ditemukan pada rentang ini</p>
+                </div>
+                <div className="rounded-lg border p-4">
+                    <p className="text-muted-foreground text-sm">Perbaikan sesuai SLA (KPI bersama)</p>
+                    <ScoreValue value={metrics.fix_rate} suffix="%" className="mt-1 block text-2xl font-semibold" />
+                    <p className="text-muted-foreground mt-2 text-xs">
+                        {metrics.fix_on_time} dari {metrics.fix_due} temuan jatuh tempo · target bersama ≥ 95%, tidak
+                        masuk skor individu
+                    </p>
+                </div>
+            </div>
+            <DataTable
+                columns={indicatorColumns}
+                rows={metrics.indicators}
+                getRowKey={(indicator) => indicator.key}
+                emptyMessage="Tidak ada indikator."
+            />
+        </div>
+    );
 }
 
 function Metric({ label, value, detail }: { label: string; value: number | null; detail: ReactNode }) {

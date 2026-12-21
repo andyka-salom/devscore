@@ -1,4 +1,6 @@
 import type { QaFinding } from '@/types/item';
+import type { CyberIndicatorKey } from '@/types/kpi';
+import type { SecuritySeverity } from '@/types/security';
 
 export interface KpiSettings {
     difficulty_points: Record<'1' | '2' | '3' | '4' | '5', number>;
@@ -15,6 +17,10 @@ export interface KpiSettings {
     work_start_saturday: string;
     work_end_saturday: string;
     work_days: number[];
+    cyber_indicators: Record<CyberIndicatorKey, { weight: number; target: number }>;
+    cyber_response_hours: Record<SecuritySeverity, number>;
+    cyber_fix_days: Record<SecuritySeverity, number>;
+    cyber_retest_hours: number;
 }
 
 export interface Holiday {

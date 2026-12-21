@@ -23,6 +23,10 @@ enum SettingKey: string
     case WorkStartSaturday = 'work_start_saturday';
     case WorkEndSaturday = 'work_end_saturday';
     case WorkDays = 'work_days';
+    case CyberIndicators = 'cyber_indicators';
+    case CyberResponseHours = 'cyber_response_hours';
+    case CyberFixDays = 'cyber_fix_days';
+    case CyberRetestHours = 'cyber_retest_hours';
 
     public function defaultValue(): mixed
     {
@@ -45,6 +49,26 @@ enum SettingKey: string
             self::WorkEndSaturday => '13:00',
             // ISO-8601: 1 = Senin ... 7 = Minggu
             self::WorkDays => [1, 2, 3, 4, 5],
+            // KPI Cyber Security (Pedoman BAB 03): bobot poin (total 100) & target per indikator.
+            // Target persen untuk indikator rasio; security_awareness = jumlah edukasi per bulan.
+            self::CyberIndicators => [
+                'application_security' => ['weight' => 15, 'target' => 100],
+                'vulnerability_management' => ['weight' => 15, 'target' => 95],
+                'access_management' => ['weight' => 10, 'target' => 100],
+                'security_monitoring' => ['weight' => 10, 'target' => 100],
+                'incident_response' => ['weight' => 10, 'target' => 95],
+                'backup_recovery' => ['weight' => 10, 'target' => 100],
+                'data_protection' => ['weight' => 10, 'target' => 95],
+                'infrastructure_security' => ['weight' => 10, 'target' => 100],
+                'security_awareness' => ['weight' => 5, 'target' => 1],
+                'security_reporting' => ['weight' => 5, 'target' => 100],
+            ],
+            // SLA respons (jam kerja) sejak temuan/insiden terdeteksi hingga dieskalasi (SOP-CS-002).
+            self::CyberResponseHours => ['critical' => 1, 'high' => 4, 'medium' => 9, 'low' => 18],
+            // SLA perbaikan (hari kalender) sejak ditemukan; KPI bersama, dilaporkan terpisah.
+            self::CyberFixDays => ['critical' => 3, 'high' => 7, 'medium' => 14, 'low' => 30],
+            // Retest paling lambat 1 hari kerja setelah perbaikan siap (item bug selesai).
+            self::CyberRetestHours => 9,
         };
     }
 }

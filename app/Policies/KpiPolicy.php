@@ -23,9 +23,13 @@ final class KpiPolicy
         return $user->hasAnyRole(Role::Manager, Role::Admin, Role::Chief);
     }
 
+    /**
+     * Detail KPI per orang mengikuti akses menu KPI (Manager & Chief). Programmer, QA, dan
+     * Cyber tidak dapat membuka KPI siapa pun, termasuk dirinya sendiri.
+     */
     public function viewUser(User $user, User $target): bool
     {
-        return $this->viewTeam($user) || $user->id === $target->id;
+        return $this->viewAny($user);
     }
 
     public function closePeriod(User $user): bool

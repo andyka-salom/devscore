@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Settings;
 
+use App\Enums\CyberIndicator;
 use App\Enums\SettingKey;
 use App\Models\KpiPeriod;
 use Closure;
@@ -30,6 +31,17 @@ final class UpdateSettingsRequest extends FormRequest
             }
         };
 
+        $cyberWeightsSumTo100 = static function (string $attribute, mixed $value, Closure $fail): void {
+            if (is_array($value) && abs(array_sum(array_map(
+                static fn (mixed $entry): float => is_array($entry) ? (float) ($entry['weight'] ?? 0) : 0.0,
+                $value,
+            )) - 100) > 0.001) {
+                $fail('Total bobot indikator Cyber Security harus 100 poin.');
+            }
+        };
+        $indicatorKeys = implode(',', array_map(static fn (CyberIndicator $indicator): string => $indicator->value, CyberIndicator::cases()));
+        $severities = 'array:critical,high,medium,low';
+
         return [
             'difficulty_points' => ['required', 'array:1,2,3,4,5'],
             'difficulty_points.*' => ['required', 'integer', 'min:0', 'max:100'],
@@ -50,6 +62,15 @@ final class UpdateSettingsRequest extends FormRequest
             'work_end_saturday' => ['required', 'date_format:H:i', 'after:work_start_saturday'],
             'work_days' => ['required', 'array', 'min:1'],
             'work_days.*' => ['integer', 'between:1,7', 'distinct'],
+            'cyber_indicators' => ['required', "array:{$indicatorKeys}", 'size:'.count(CyberIndicator::cases()), $cyberWeightsSumTo100],
+            'cyber_indicators.*' => ['required', 'array:weight,target'],
+            'cyber_indicators.*.weight' => ['required', 'numeric', 'min:0', 'max:100'],
+            'cyber_indicators.*.target' => ['required', 'numeric', 'gt:0', 'max:1000'],
+            'cyber_response_hours' => ['required', $severities],
+            'cyber_response_hours.*' => ['required', 'numeric', 'min:0.1', 'max:500'],
+            'cyber_fix_days' => ['required', $severities],
+            'cyber_fix_days.*' => ['required', 'numeric', 'min:0.1', 'max:365'],
+            'cyber_retest_hours' => ['required', 'numeric', 'min:0.5', 'max:500'],
         ];
     }
 
@@ -77,6 +98,13 @@ final class UpdateSettingsRequest extends FormRequest
             SettingKey::WorkStartSaturday->value => $data['work_start_saturday'],
             SettingKey::WorkEndSaturday->value => $data['work_end_saturday'],
             SettingKey::WorkDays->value => array_values(array_map('intval', $data['work_days'])),
+            SettingKey::CyberIndicators->value => array_map(
+                static fn (array $entry): array => ['weight' => (float) $entry['weight'], 'target' => (float) $entry['target']],
+                $data['cyber_indicators'],
+            ),
+            SettingKey::CyberResponseHours->value => array_map('floatval', $data['cyber_response_hours']),
+            SettingKey::CyberFixDays->value => array_map('floatval', $data['cyber_fix_days']),
+            SettingKey::CyberRetestHours->value => (float) $data['cyber_retest_hours'],
         ];
     }
 }

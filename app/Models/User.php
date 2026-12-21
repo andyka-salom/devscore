@@ -49,6 +49,15 @@ class User extends Authenticatable
         return $this->belongsToMany(Project::class, 'project_members');
     }
 
+    /**
+     * Peran yang melihat seluruh project tanpa harus menjadi anggota.
+     * Cyber Security bekerja lintas project sebagai fungsi pengawasan keamanan.
+     */
+    public function seesAllProjects(): bool
+    {
+        return $this->hasAnyRole(Role::Manager, Role::Admin, Role::Chief, Role::Cyber);
+    }
+
     public function isManager(): bool
     {
         return $this->role === Role::Manager;

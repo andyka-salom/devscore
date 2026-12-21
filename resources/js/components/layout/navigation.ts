@@ -1,5 +1,9 @@
 import {
     BadgeCheck,
+    CalendarCheck,
+    ShieldAlert,
+    Rocket,
+    Siren,
     ChartColumnBig,
     ClipboardCheck,
     ClipboardList,
@@ -56,6 +60,30 @@ export const navigation: NavSection[] = [
             { title: 'Task Tersedia', href: '/items/available', icon: Hand, accessKey: 'available' },
             { title: 'Antrian QA', href: '/qa', icon: ClipboardCheck, accessKey: 'qa' },
             { title: 'Approval', href: '/approval', icon: ShieldCheck, accessKey: 'approval' },
+        ],
+    },
+    {
+        title: 'Keamanan',
+        items: [
+            {
+                title: 'Temuan Kerentanan',
+                href: '/security/findings',
+                icon: ShieldAlert,
+                accessKey: 'securityFindings',
+            },
+            { title: 'Insiden', href: '/security/incidents', icon: Siren, accessKey: 'securityIncidents' },
+            {
+                title: 'Security Clearance',
+                href: '/security/reviews',
+                icon: Rocket,
+                accessKey: 'securityReviews',
+            },
+            {
+                title: 'Aktivitas Rutin',
+                href: '/security/activities',
+                icon: CalendarCheck,
+                accessKey: 'securityActivities',
+            },
         ],
     },
     {

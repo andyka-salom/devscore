@@ -74,6 +74,14 @@ class UserFactory extends Factory
         return $this->state(['role' => Role::Designer]);
     }
 
+    /**
+     * Cyber Security: melihat semua project, mencatat temuan kerentanan & insiden.
+     */
+    public function cyber(): static
+    {
+        return $this->state(['role' => Role::Cyber]);
+    }
+
     public function inactive(): static
     {
         return $this->state(['is_active' => false]);

@@ -39,6 +39,7 @@ class DatabaseSeeder extends Seeder
         $qaRole = \Spatie\Permission\Models\Role::firstOrCreate(['name' => Role::Qa->value]);
         $chiefRole = \Spatie\Permission\Models\Role::firstOrCreate(['name' => Role::Chief->value]);
         $designerRole = \Spatie\Permission\Models\Role::firstOrCreate(['name' => Role::Designer->value]);
+        $cyberRole = \Spatie\Permission\Models\Role::firstOrCreate(['name' => Role::Cyber->value]);
 
         $permissions = [
             'menu-project', 'menu-item', 'menu-available', 'menu-qa', 'menu-approval', 'menu-kpi', 'menu-settings',
@@ -65,6 +66,9 @@ class DatabaseSeeder extends Seeder
 
         // UI/UX Designer: lihat project & item; mengajukan fitur/bug diatur lewat policy.
         $designerRole->syncPermissions(['menu-project', 'menu-item']);
+
+        // Cyber Security: lihat semua project & item; modul keamanan diatur lewat policy.
+        $cyberRole->syncPermissions(CyberUserSeeder::PERMISSIONS);
 
         // Chief: semua menu, tanpa izin tulis.
         $chiefRole->syncPermissions(array_values(array_filter($permissions, fn (string $permission): bool => str_starts_with($permission, 'menu-'))));
@@ -97,6 +101,9 @@ class DatabaseSeeder extends Seeder
 
             return $user;
         });
+
+        $cyber = User::factory()->cyber()->create(['name' => 'Cyber Security', 'email' => CyberUserSeeder::EMAIL]);
+        $cyber->assignRole($cyberRole);
 
         collect([
             ['UI/UX Designer', 'designer@devscore.test'],

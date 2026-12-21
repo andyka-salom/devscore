@@ -24,6 +24,10 @@ function validSettings(array $overrides = []): array
         'work_start_saturday' => '08:30',
         'work_end_saturday' => '13:00',
         'work_days' => [1, 2, 3, 4, 5, 6],
+        'cyber_indicators' => SettingKey::CyberIndicators->defaultValue(),
+        'cyber_response_hours' => ['critical' => 1, 'high' => 4, 'medium' => 9, 'low' => 18],
+        'cyber_fix_days' => ['critical' => 3, 'high' => 7, 'medium' => 14, 'low' => 30],
+        'cyber_retest_hours' => 9,
         ...$overrides,
     ];
 }
@@ -67,4 +71,13 @@ it('mengelola hari libur', function (): void {
     $this->actingAs($manager)->delete("/settings/holidays/{$holiday->id}")->assertRedirect();
 
     expect(Holiday::query()->count())->toBe(0);
+});
+
+it('menolak bobot indikator KPI Cyber yang totalnya bukan 100', function (): void {
+    $indicators = SettingKey::CyberIndicators->defaultValue();
+    $indicators['application_security']['weight'] = 30;
+
+    $this->actingAs(manager())
+        ->put('/settings', validSettings(['cyber_indicators' => $indicators]))
+        ->assertSessionHasErrors('cyber_indicators');
 });

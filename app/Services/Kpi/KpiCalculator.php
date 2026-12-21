@@ -28,17 +28,18 @@ final class KpiCalculator
         private readonly SettingRepository $settings,
         private readonly WorkingTimeCalculator $workingTime,
         private readonly ItemPoints $points,
+        private readonly CyberKpiCalculator $cyber,
     ) {}
 
     /**
-     * KPI seluruh programmer & QA aktif.
+     * KPI seluruh programmer, QA, & Cyber Security aktif.
      *
      * @return list<KpiResult>
      */
     public function team(CarbonImmutable $from, CarbonImmutable $to): array
     {
         return User::query()
-            ->whereIn('role', [Role::Programmer, Role::Qa])
+            ->whereIn('role', [Role::Programmer, Role::Qa, Role::Cyber])
             ->where('is_active', true)
             ->orderBy('role')
             ->orderBy('name')
@@ -49,9 +50,19 @@ final class KpiCalculator
 
     public function forUser(User $user, CarbonImmutable $from, CarbonImmutable $to): KpiResult
     {
-        return $user->hasRole(Role::Qa)
-            ? $this->qa($user, $from, $to)
-            : $this->programmer($user, $from, $to);
+        return match (true) {
+            $user->hasRole(Role::Qa) => $this->qa($user, $from, $to),
+            $user->hasRole(Role::Cyber) => $this->cyber($user, $from, $to),
+            default => $this->programmer($user, $from, $to),
+        };
+    }
+
+    /**
+     * KPI Cyber Security (Pedoman HS-IT-CS-001); rumus di CyberKpiCalculator.
+     */
+    public function cyber(User $user, CarbonImmutable $from, CarbonImmutable $to): KpiResult
+    {
+        return $this->cyber->calculate($user, $from, $to, $this->monthFraction($from, $to));
     }
 
     /**
@@ -284,7 +295,12 @@ final class KpiCalculator
     }
 
     /**
-     * PRD 7.4. Keputusan QA = log ke qa_passed/qa_failed oleh QA tersebut dalam rentang.
+     * PRD 7.4. Keputusan QA = log ke qa_passed/qa_failed oleh QA tersebut dalam rentang,
+     * kecuali pada item yang kini cancelled (sama seperti KPI Programmer).
+     *
+     * Komponen tanpa penyebut bernilai null (N/A): kecepatan bila belum ada keputusan, akurasi
+     * bila belum ada kelulusan. Skor akhir memakai komponen yang tersedia (bobot dinormalisasi)
+     * dan berstatus sementara bila ada komponen N/A.
      */
     public function qa(User $user, CarbonImmutable $from, CarbonImmutable $to): KpiResult
     {
@@ -294,6 +310,7 @@ final class KpiCalculator
             ->where('user_id', $user->id)
             ->whereIn('to_status', [ItemStatus::QaPassed, ItemStatus::QaFailed])
             ->whereBetween('created_at', [$start, $end])
+            ->whereHas('item', fn ($query) => $query->where('status', '!=', ItemStatus::Cancelled))
             ->orderBy('created_at')
             ->get();
 
@@ -340,12 +357,8 @@ final class KpiCalculator
         };
         $accuracy = $passes->isEmpty() ? null : (1 - $passes->where('overturned', true)->count() / $passes->count()) * 100;
 
-        $weights = $this->settings->array(SettingKey::QaWeights);
-        $final = ($count === 0 || $throughput === null || $speed === null)
-            ? null
-            : (float) $weights['throughput'] * $throughput
-                + (float) $weights['speed'] * $speed
-                + (float) $weights['accuracy'] * ($accuracy ?? 100.0);
+        $components = ['throughput' => $throughput, 'speed' => $speed, 'accuracy' => $accuracy];
+        $final = $this->weighted($components, $this->settings->array(SettingKey::QaWeights));
 
         return new KpiResult(
             userId: $user->id,
@@ -363,6 +376,7 @@ final class KpiCalculator
             ],
             finalScore: $this->round($final),
             items: $rows->values()->all(),
+            provisional: in_array(null, $components, true),
         );
     }
 

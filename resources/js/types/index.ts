@@ -4,7 +4,7 @@ export interface EnumOption<T extends string = string> {
     label: string;
 }
 
-export type Role = 'programmer' | 'qa' | 'designer' | 'manager' | 'admin' | 'chief';
+export type Role = 'programmer' | 'qa' | 'designer' | 'cyber' | 'manager' | 'admin' | 'chief';
 
 export type ItemStatus =
     | 'backlog'
@@ -43,6 +43,10 @@ export interface NavAccess {
     featureRequests: number | boolean | null;
     bugReports: number | boolean | null;
     needApproval: number | null;
+    securityFindings: number | boolean | null;
+    securityIncidents: number | null;
+    securityReviews: number | boolean | null;
+    securityActivities: number | boolean | null;
     kpi: boolean;
     settings: boolean;
     users: boolean;

@@ -7,9 +7,11 @@ import type { DifficultyCount, KpiFilters, KpiRow } from '@/types/kpi';
 
 type ProgrammerRow = Extract<KpiRow, { role: { value: 'programmer' } }>;
 type QaRow = Extract<KpiRow, { role: { value: 'qa' } }>;
+type CyberRow = Extract<KpiRow, { role: { value: 'cyber' } }>;
 
 type ProgrammerSort = 'name' | 'points' | 'productivity' | 'timeliness' | 'quality' | 'final';
 type QaSort = 'name' | 'decisions' | 'throughput' | 'speed' | 'accuracy' | 'final';
+type CyberSort = 'name' | 'points' | 'active' | 'final';
 
 const programmerAccessors: Record<ProgrammerSort, (row: ProgrammerRow) => string | number | null> = {
     name: (row) => row.name,
@@ -26,6 +28,13 @@ const qaAccessors: Record<QaSort, (row: QaRow) => string | number | null> = {
     throughput: (row) => row.metrics.throughput,
     speed: (row) => row.metrics.speed,
     accuracy: (row) => row.metrics.accuracy,
+    final: (row) => row.final_score,
+};
+
+const cyberAccessors: Record<CyberSort, (row: CyberRow) => string | number | null> = {
+    name: (row) => row.name,
+    points: (row) => row.metrics.total_points,
+    active: (row) => row.metrics.active_weight,
     final: (row) => row.final_score,
 };
 
@@ -154,6 +163,61 @@ const qaColumns: DataTableColumn<QaRow, QaSort>[] = [
     ...scoreColumns<QaRow, QaSort>(),
 ];
 
+/** Indikator dengan realisasi di bawah target; N/A tidak ditampilkan. */
+function BelowTarget({ row }: { row: CyberRow }) {
+    const below = row.metrics.indicators.filter(
+        (indicator) => indicator.points !== null && indicator.points < indicator.weight - 0.005,
+    );
+
+    if (below.length === 0) return <span className="text-muted-foreground text-xs">Semua indikator aktif tercapai</span>;
+
+    return (
+        <div className="flex flex-wrap gap-1">
+            {below.map((indicator) => (
+                <span key={indicator.key} className="bg-muted rounded px-1.5 py-0.5 text-xs">
+                    {indicator.label}
+                </span>
+            ))}
+        </div>
+    );
+}
+
+const cyberColumns: DataTableColumn<CyberRow, CyberSort>[] = [
+    {
+        id: 'name',
+        header: 'Cyber Security',
+        sortKey: 'name',
+        cell: (row) => <span className="font-medium">{row.name}</span>,
+    },
+    {
+        id: 'points',
+        header: 'Poin',
+        sortKey: 'points',
+        cell: (row) => (
+            <span className="tabular-nums">
+                {row.metrics.total_points.toLocaleString('id-ID', { maximumFractionDigits: 2 })}
+                <span className="text-muted-foreground"> / {row.metrics.active_weight} bobot aktif</span>
+            </span>
+        ),
+    },
+    {
+        id: 'active',
+        header: 'Indikator aktif',
+        sortKey: 'active',
+        cell: (row) => {
+            const active = row.metrics.indicators.filter((indicator) => indicator.points !== null).length;
+
+            return (
+                <span className="tabular-nums">
+                    {active} / {row.metrics.indicators.length}
+                </span>
+            );
+        },
+    },
+    { id: 'below', header: 'Di bawah target', cell: (row) => <BelowTarget row={row} /> },
+    ...scoreColumns<CyberRow, CyberSort>(),
+];
+
 function openDetail(row: KpiRow, filters: KpiFilters) {
     router.visit(`/kpi/${row.user_id}?start=${filters.start}&end=${filters.end}`);
 }
@@ -195,6 +259,23 @@ export function QaKpiTable({ rows, filters }: { rows: QaRow[]; filters: KpiFilte
     );
 }
 
+export function CyberKpiTable({ rows, filters }: { rows: CyberRow[]; filters: KpiFilters }) {
+    const table = useLocalSort<CyberRow, CyberSort>(rows, cyberAccessors, { key: 'final', direction: 'desc' });
+
+    return (
+        <DataTable
+            columns={cyberColumns}
+            rows={table.rows}
+            getRowKey={(row) => row.user_id}
+            sort={table.sort}
+            onSortChange={table.setSort}
+            numberFrom={1}
+            onRowClick={(row) => openDetail(row, filters)}
+            emptyMessage="Belum ada Cyber Security aktif."
+        />
+    );
+}
+
 export function isProgrammerRow(row: KpiRow): row is ProgrammerRow {
     return row.role.value === 'programmer';
 }
@@ -203,11 +284,16 @@ export function isQaRow(row: KpiRow): row is QaRow {
     return row.role.value === 'qa';
 }
 
-export function splitByRole(rows: KpiRow[]): { programmers: ProgrammerRow[]; qas: QaRow[] } {
+export function isCyberRow(row: KpiRow): row is CyberRow {
+    return row.role.value === 'cyber';
+}
+
+export function splitByRole(rows: KpiRow[]): { programmers: ProgrammerRow[]; qas: QaRow[]; cybers: CyberRow[] } {
     return {
         programmers: rows.filter((row): row is ProgrammerRow => row.role.value === 'programmer'),
         qas: rows.filter((row): row is QaRow => row.role.value === 'qa'),
+        cybers: rows.filter((row): row is CyberRow => row.role.value === 'cyber'),
     };
 }
 
-export type { ProgrammerRow, QaRow };
+export type { CyberRow, ProgrammerRow, QaRow };

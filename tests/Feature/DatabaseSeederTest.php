@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Models\Item;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Database\Seeders\CyberUserSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DesignerUserSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -32,7 +33,7 @@ it('seeder menghasilkan data yang bisa dipakai di semua halaman utama', function
     $end = CarbonImmutable::now()->toDateString();
 
     $this->actingAs($manager)->get("/kpi?start={$start}&end={$end}")
-        ->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload->has('rows', 5)));
+        ->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload->has('rows', 6)));
 });
 
 it('DesignerUserSeeder membuat akun UI/UX designer sekali saja dan bisa dijalankan ulang', function (): void {
@@ -45,4 +46,17 @@ it('DesignerUserSeeder membuat akun UI/UX designer sekali saja dan bisa dijalank
         ->and($designer->is_active)->toBeTrue();
 
     $this->actingAs($designer)->get('/feature-requests')->assertOk();
+});
+
+it('CyberUserSeeder membuat akun Cyber Security sekali saja dan bisa dijalankan ulang', function (): void {
+    $this->seed(CyberUserSeeder::class);
+    $this->seed(CyberUserSeeder::class);
+
+    $cyber = User::query()->where('email', CyberUserSeeder::EMAIL)->sole();
+
+    expect($cyber->role)->toBe(Role::Cyber)
+        ->and($cyber->is_active)->toBeTrue();
+
+    $this->actingAs($cyber)->get('/security/findings')->assertOk();
+    $this->actingAs($cyber)->get('/projects')->assertOk();
 });

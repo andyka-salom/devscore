@@ -12,6 +12,7 @@ enum Role: string implements HasLabel
     case Admin = 'admin';
     case Chief = 'chief';
     case Designer = 'designer';
+    case Cyber = 'cyber';
 
     public function label(): string
     {
@@ -22,6 +23,7 @@ enum Role: string implements HasLabel
             self::Admin => 'Administrator',
             self::Chief => 'Chief',
             self::Designer => 'UI/UX Designer',
+            self::Cyber => 'Cyber Security',
         };
     }
 }

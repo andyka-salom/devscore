@@ -40,7 +40,7 @@ final class KpiController extends Controller
     {
         $this->authorize('viewUser', [KpiPeriod::class, $user]);
 
-        abort_unless($user->hasAnyRole(Role::Programmer, Role::Qa), 404);
+        abort_unless($user->hasAnyRole(Role::Programmer, Role::Qa, Role::Cyber), 404);
 
         return Inertia::render('kpi/show', [
             'filters' => $request->filters(),

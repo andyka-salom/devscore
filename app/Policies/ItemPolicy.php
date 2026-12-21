@@ -47,7 +47,7 @@ final class ItemPolicy
 
     public function view(User $user, Item $item): bool
     {
-        if ($user->hasAnyRole(Role::Manager, Role::Admin, Role::Chief)) {
+        if ($user->seesAllProjects()) {
             return true;
         }
 
@@ -147,7 +147,7 @@ final class ItemPolicy
     public function addNote(User $user, Item $item): bool
     {
         return $user->is_active
-            && $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Designer, Role::Manager)
+            && $user->hasAnyRole(Role::Programmer, Role::Qa, Role::Designer, Role::Manager, Role::Cyber)
             && $this->view($user, $item);
     }
 

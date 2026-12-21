@@ -1,7 +1,8 @@
 import type { EnumOption, Role } from '@/types';
 import type { QaFinding } from '@/types/item';
 
-export type KpiGrade = 'excellent' | 'good' | 'fair' | 'needs_improvement';
+/** KpiGrade (Programmer/QA) + CyberKpiGrade (Cyber Security: excellent, very_good, good, needs_improvement, unsatisfactory). */
+export type KpiGrade = 'excellent' | 'very_good' | 'good' | 'fair' | 'needs_improvement' | 'unsatisfactory';
 
 export interface DifficultyCount {
     difficulty: number;
@@ -41,6 +42,60 @@ export interface QaMetrics {
 }
 
 export type TimelinessStatus = 'on_time' | 'late' | 'pending';
+
+export type CyberIndicatorKey =
+    | 'application_security'
+    | 'vulnerability_management'
+    | 'access_management'
+    | 'security_monitoring'
+    | 'incident_response'
+    | 'backup_recovery'
+    | 'data_protection'
+    | 'infrastructure_security'
+    | 'security_awareness'
+    | 'security_reporting';
+
+/** Satu indikator KPI Cyber Security (App\Services\Kpi\CyberKpiCalculator). */
+export interface CyberIndicatorResult {
+    key: CyberIndicatorKey;
+    label: string;
+    definition: string;
+    weight: number;
+    /** Persen untuk indikator rasio; jumlah yang diharapkan pada rentang untuk indikator jumlah. */
+    target: number;
+    is_count: boolean;
+    achieved: number;
+    decided: number;
+    pending: number;
+    expected: number | null;
+    /** null = N/A (tidak ada tindakan yang bisa dinilai). */
+    realization: number | null;
+    points: number | null;
+}
+
+export interface CyberMetrics {
+    indicators: CyberIndicatorResult[];
+    active_weight: number;
+    total_points: number;
+    /** KPI bersama (tidak masuk skor individu). */
+    findings_reported: number;
+    findings_closed: number;
+    fix_due: number;
+    fix_on_time: number;
+    fix_rate: number | null;
+}
+
+/** Tindakan pembentuk indikator KPI Cyber Security. */
+export interface CyberKpiItem {
+    indicator: CyberIndicatorKey;
+    kind: string;
+    title: string;
+    url: string;
+    start: string | null;
+    due: string | null;
+    done_at: string | null;
+    state: TimelinessStatus;
+}
 
 export interface ProgrammerKpiItem {
     id: number;
@@ -98,7 +153,8 @@ export type KpiRow =
           metrics: ProgrammerMetrics;
           items: ProgrammerKpiItem[];
       })
-    | (KpiRowBase & { role: EnumOption<Extract<Role, 'qa'>>; metrics: QaMetrics; items: QaKpiItem[] });
+    | (KpiRowBase & { role: EnumOption<Extract<Role, 'qa'>>; metrics: QaMetrics; items: QaKpiItem[] })
+    | (KpiRowBase & { role: EnumOption<Extract<Role, 'cyber'>>; metrics: CyberMetrics; items: CyberKpiItem[] });
 
 export interface KpiFilters {
     start: string;

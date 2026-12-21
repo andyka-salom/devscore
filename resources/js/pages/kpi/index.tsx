@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DateRangeFilter } from '@/components/date-range-filter';
-import { ProgrammerKpiTable, QaKpiTable, splitByRole } from '@/components/kpi/kpi-tables';
+import { CyberKpiTable, ProgrammerKpiTable, QaKpiTable, splitByRole } from '@/components/kpi/kpi-tables';
 import { KpiSourceNote } from '@/components/kpi/kpi-source-note';
 import { StatCard } from '@/components/stat-card';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,7 @@ function average(rows: KpiRow[]): number | null {
 export default function KpiIndex({ filters, scope, source, period, rows }: KpiIndexPageProps) {
     const { errors } = usePage().props as { errors: Record<string, string | undefined> };
     const loading = rows === undefined;
-    const { programmers, qas } = splitByRole(rows ?? []);
+    const { programmers, qas, cybers } = splitByRole(rows ?? []);
     const top = [...(rows ?? [])].sort((a, b) => (b.final_score ?? -1) - (a.final_score ?? -1))[0];
 
     const changeRange = (range: { start: string; end: string }) =>
@@ -65,7 +65,7 @@ export default function KpiIndex({ filters, scope, source, period, rows }: KpiIn
                         />
                         <StatCard
                             label="Anggota dinilai"
-                            value={loading ? null : programmers.length + qas.length}
+                            value={loading ? null : programmers.length + qas.length + cybers.length}
                             icon={Users}
                         />
                         <StatCard
@@ -93,6 +93,15 @@ export default function KpiIndex({ filters, scope, source, period, rows }: KpiIn
                         loading={loading}
                     >
                         <QaKpiTable rows={qas} filters={filters} />
+                    </KpiCard>
+                )}
+                {(loading || cybers.length > 0 || scope === 'team') && (
+                    <KpiCard
+                        title="Cyber Security"
+                        description="10 indikator (Pedoman HS-IT-CS-001), total bobot 100 · predikat Excellent ≥95 · Very Good ≥90 · Good ≥80"
+                        loading={loading}
+                    >
+                        <CyberKpiTable rows={cybers} filters={filters} />
                     </KpiCard>
                 )}
             </div>

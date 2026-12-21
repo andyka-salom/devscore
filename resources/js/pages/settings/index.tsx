@@ -7,6 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input, InputError } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import type { CyberIndicatorKey } from '@/types/kpi';
+import type { SecuritySeverity } from '@/types/security';
 import type { KpiSettings, SettingsPageProps } from '@/types/settings';
 
 const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
@@ -17,6 +19,25 @@ const QUALITY_KEYS = [
     { key: 'major', label: 'Bug major' },
     { key: 'critical', label: 'Bug critical' },
 ] as const;
+
+const CYBER_INDICATORS: { key: CyberIndicatorKey; label: string; unit: string }[] = [
+    { key: 'application_security', label: 'Application Security', unit: '%' },
+    { key: 'vulnerability_management', label: 'Vulnerability Management', unit: '%' },
+    { key: 'access_management', label: 'Access Management', unit: '%' },
+    { key: 'security_monitoring', label: 'Security Monitoring', unit: '%' },
+    { key: 'incident_response', label: 'Incident Response', unit: '%' },
+    { key: 'backup_recovery', label: 'Backup & Recovery', unit: '%' },
+    { key: 'data_protection', label: 'Data Protection', unit: '%' },
+    { key: 'infrastructure_security', label: 'Infrastructure Security', unit: '%' },
+    { key: 'security_awareness', label: 'Security Awareness', unit: 'edukasi/bulan' },
+    { key: 'security_reporting', label: 'Security Reporting', unit: '%' },
+];
+const SEVERITIES: { key: SecuritySeverity; label: string }[] = [
+    { key: 'critical', label: 'Critical' },
+    { key: 'high', label: 'High' },
+    { key: 'medium', label: 'Medium' },
+    { key: 'low', label: 'Low' },
+];
 
 /** Bobot & toleransi disimpan sebagai pecahan (0.4) tetapi diedit sebagai persen (40). */
 const toPercent = (value: number) => Math.round(value * 1000) / 10;
@@ -33,6 +54,12 @@ export default function Settings({ settings, holidays, can }: SettingsPageProps)
 
     const programmerTotal = Object.values(form.data.programmer_weights).reduce((a, b) => a + b, 0);
     const qaTotal = Object.values(form.data.qa_weights).reduce((a, b) => a + b, 0);
+    const cyberTotal = Object.values(form.data.cyber_indicators).reduce((sum, entry) => sum + entry.weight, 0);
+    const setIndicator = (key: CyberIndicatorKey, field: 'weight' | 'target', value: string) =>
+        form.setData('cyber_indicators', {
+            ...form.data.cyber_indicators,
+            [key]: { ...form.data.cyber_indicators[key], [field]: value === '' ? 0 : Number(value) },
+        });
 
     return (
         <AppLayout title="Pengaturan" subtitle="KPI, workflow, dan kalender kerja">
@@ -134,6 +161,115 @@ export default function Settings({ settings, holidays, can }: SettingsPageProps)
                         total={qaTotal}
                         error={errors.qa_weights}
                     />
+                </Section>
+
+                <Section
+                    title="KPI Cyber Security"
+                    description="Pedoman HS-IT-CS-001 BAB 03. Poin indikator = min(bobot, realisasi ÷ target × bobot)."
+                >
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                            <thead>
+                                <tr className="text-muted-foreground text-left text-xs">
+                                    <th className="pb-2 font-medium">Indikator</th>
+                                    <th className="w-32 pb-2 font-medium">Bobot (poin)</th>
+                                    <th className="w-44 pb-2 font-medium">Target</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {CYBER_INDICATORS.map(({ key, label, unit }) => (
+                                    <tr key={key} className="border-t">
+                                        <td className="py-2 pr-3">{label}</td>
+                                        <td className="py-2 pr-3">
+                                            <Input
+                                                type="number"
+                                                min={0}
+                                                max={100}
+                                                value={form.data.cyber_indicators[key].weight}
+                                                onChange={(event) => setIndicator(key, 'weight', event.target.value)}
+                                                aria-invalid={!!errors[`cyber_indicators.${key}.weight`]}
+                                            />
+                                        </td>
+                                        <td className="py-2">
+                                            <div className="flex items-center gap-2">
+                                                <Input
+                                                    type="number"
+                                                    min={0}
+                                                    step="0.5"
+                                                    value={form.data.cyber_indicators[key].target}
+                                                    onChange={(event) => setIndicator(key, 'target', event.target.value)}
+                                                    aria-invalid={!!errors[`cyber_indicators.${key}.target`]}
+                                                />
+                                                <span className="text-muted-foreground shrink-0 text-xs">{unit}</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p
+                        className={
+                            Math.abs(cyberTotal - 100) < 0.001
+                                ? 'text-muted-foreground text-xs'
+                                : 'text-destructive text-xs'
+                        }
+                    >
+                        Total bobot: {cyberTotal} poin {Math.abs(cyberTotal - 100) < 0.001 ? '' : '(harus 100)'}
+                    </p>
+                    <InputError message={errors.cyber_indicators} />
+
+                    <div className="space-y-2">
+                        <p className="text-sm font-medium">SLA per severity</p>
+                        <div className="grid gap-3 sm:grid-cols-4">
+                            {SEVERITIES.map(({ key, label }) => (
+                                <div key={key} className="space-y-2 rounded-lg border p-3">
+                                    <p className="text-sm font-medium">{label}</p>
+                                    <FormField label="Respons (jam kerja)" error={errors[`cyber_response_hours.${key}`]}>
+                                        <Input
+                                            type="number"
+                                            min={0.1}
+                                            step="0.5"
+                                            value={form.data.cyber_response_hours[key]}
+                                            onChange={(event) =>
+                                                form.setData('cyber_response_hours', {
+                                                    ...form.data.cyber_response_hours,
+                                                    [key]: Number(event.target.value),
+                                                })
+                                            }
+                                        />
+                                    </FormField>
+                                    <FormField label="Perbaikan (hari)" error={errors[`cyber_fix_days.${key}`]}>
+                                        <Input
+                                            type="number"
+                                            min={0.1}
+                                            step="0.5"
+                                            value={form.data.cyber_fix_days[key]}
+                                            onChange={(event) =>
+                                                form.setData('cyber_fix_days', {
+                                                    ...form.data.cyber_fix_days,
+                                                    [key]: Number(event.target.value),
+                                                })
+                                            }
+                                        />
+                                    </FormField>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    <FormField
+                        label="Batas retest setelah perbaikan selesai (jam kerja)"
+                        error={errors.cyber_retest_hours}
+                        className="sm:w-1/2"
+                    >
+                        <Input
+                            type="number"
+                            min={0.5}
+                            step="0.5"
+                            value={form.data.cyber_retest_hours}
+                            onChange={(event) => form.setData('cyber_retest_hours', Number(event.target.value))}
+                        />
+                    </FormField>
                 </Section>
 
                 <Section title="Workflow">
